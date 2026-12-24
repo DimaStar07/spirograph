@@ -1,0 +1,48 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Спирограф</title><style>*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:#FBFAF6;color:#17262D}header{padding:26px 20px 12px;border-bottom:1px solid #E4E0D6}h1{margin:0 0 6px;font-size:26px}.sub{color:#5b6b73;font-size:14px}main{max-width:980px;margin:0 auto;padding:18px}button{font:inherit;cursor:pointer;border:1px solid #E4E0D6;background:#fff;border-radius:10px;padding:7px 12px}button:hover{border-color:#B8471C;color:#B8471C}button.on{background:#17262D;color:#fff;border-color:#17262D}input[type=range]{width:100%}select{font:inherit;padding:6px 10px;border:1px solid #E4E0D6;border-radius:10px}canvas{max-width:100%;background:#fff;border:1px solid #E4E0D6;border-radius:14px;display:block}
+.wrap{display:grid;grid-template-columns:1fr 300px;gap:16px;align-items:start}@media(max-width:820px){.wrap{grid-template-columns:1fr}}
+.panel{background:#fff;border:1px solid #E4E0D6;border-radius:14px;padding:14px}
+.row{display:grid;grid-template-columns:110px 1fr 44px;gap:8px;align-items:center;margin:8px 0;font-size:14px}
+.row b{text-align:right}
+.fx{font-size:13px;color:#5b6b73;background:#f4f2ec;border-radius:10px;padding:10px;line-height:1.5;margin-top:10px}
+</style></head><body><header><h1>Спирограф</h1><div class="sub">Математические узоры из окружностей: гипотрохоида и эпитрохоида.</div></header>
+<main><div class="wrap">
+<div class="panel"><canvas id="cv" width="680" height="600"></canvas></div>
+<div class="panel">
+<div class="row"><span>R</span><input id="R" type="range" min="3" max="20" step="1" value="9"><b id="vR">9</b></div>
+<div class="row"><span>r</span><input id="r" type="range" min="1" max="12" step="1" value="4"><b id="vr">4</b></div>
+<div class="row"><span>d</span><input id="d" type="range" min="0" max="10" step="0.1" value="5"><b id="vd">5</b></div>
+<div class="row"><span>скорость</span><input id="sp" type="range" min="1" max="20" step="1" value="6"><b id="vsp">6</b></div>
+<div class="row"><span>режим</span><select id="mode"><option value="hypo">гипотрохоида (внутри)</option><option value="epi">эпитрохоида (снаружи)</option></select><span></span></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
+<button id="stop">Пауза</button><button id="clr">Очистить</button><button id="png">Скачать PNG</button>
+</div>
+<div class="fx" id="fx"></div>
+</div>
+</div></main>
+<script>
+var cv=document.getElementById('cv'),ctx=cv.getContext('2d'),W=cv.width,H=cv.height,cx=W/2,cy=H/2;
+var R=9,r=4,d=5,mode='hypo',theta=0,speed=6,running=true;
+function gcd(a,b){a=Math.abs(Math.round(a));b=Math.abs(Math.round(b));while(b){var t=b;b=a%b;a=t;}return a;}
+function clear(){ctx.clearRect(0,0,W,H);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);}
+function point(th){
+  if(mode==='hypo'){var k=(R-r)/r;return [(R-r)*Math.cos(th)+d*Math.cos(k*th),(R-r)*Math.sin(th)-d*Math.sin(k*th)];}
+  var k2=(R+r)/r;return [(R+r)*Math.cos(th)-d*Math.cos(k2*th),(R+r)*Math.sin(th)-d*Math.sin(k2*th)];
+}
+var scale=1;
+function upload(){var Rv=+document.getElementById('R').value,rv=+document.getElementById('r').value,dv=+document.getElementById('d').value;
+  R=Rv;r=rv;d=dv;var maxRad=(mode==='hypo'?Math.abs(R-r):R+r)+d;scale=Math.min(W,H)*0.44/maxRad;
+  document.getElementById('vR').textContent=R;document.getElementById('vr').textContent=r;document.getElementById('vd').textContent=d;
+  var g=gcd(R,r);var per=(mode==='hypo'?(R-r)/g: (R+r)/g);var petals=per;
+  document.getElementById('fx').innerHTML='x(θ) = '+(mode==='hypo'?'(R−r)cosθ + d·cos((R−r)θ/r)':'(R+r)cosθ − d·cos((R+r)θ/r)')+'<br>y(θ) = '+(mode==='hypo'?'(R−r)sinθ − d·sin((R−r)θ/r)':'(R+r)sinθ − d·sin((R+r)θ/r)')+'<br>НОД(R, r) = НОД('+R+', '+r+') = <b>'+g+'</b> · лепестков/период: <b>'+petals+'</b><br>За полный цикл θ от 0 до 2π·'+petals+' — узор замыкается.';
+  clear();theta=0;drawAll();
+}
+function drawAll(){clear();ctx.beginPath();ctx.lineWidth=2;var lim=2*Math.PI*90;var step=0.01;var pts=[];for(var t=0;t<=lim;t+=step){var p=point(t);var x=cx+p[0]*scale,y=cy+p[1]*scale;if(t===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.strokeStyle='#B8471C';ctx.stroke();}
+function tick(){if(!running)return;theta+=0.03*speed/6;var p=point(theta);ctx.beginPath();ctx.arc(cx+p[0]*scale,cy+p[1]*scale,2.2,0,7);ctx.fillStyle='#17697F';ctx.fill();requestAnimationFrame(tick);}
+['R','r','d'].forEach(function(id){document.getElementById(id).oninput=upload;});
+document.getElementById('sp').oninput=function(){speed=+this.value;document.getElementById('vsp').textContent=speed;};
+document.getElementById('mode').onchange=function(){mode=this.value;upload();};
+document.getElementById('stop').onclick=function(){running=!running;this.textContent=running?'Пауза':'Продолжить';if(running)tick();};
+document.getElementById('clr').onclick=function(){clear();theta=0;};
+document.getElementById('png').onclick=function(){var a=document.createElement('a');a.download='spirograph.png';a.href=cv.toDataURL();a.click();};
+upload();tick();
+</script></body></html>
